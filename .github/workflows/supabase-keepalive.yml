@@ -1,0 +1,28 @@
+
+name: Keep Supabase Active
+
+on:
+  schedule:
+    - cron: '23 0,8,16 * * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send a read-only database request
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_PUBLISHABLE_KEY"
+
+          curl --fail --silent --show-error \
+            --retry 3 \
+            --retry-delay 10 \
+            --max-time 30 \
+            --output /dev/null \
+            --write-out "HTTP %{http_code}\n" \
+            "$SUPABASE_URL/rest/v1/herbs?select=id&limit=1" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY"
